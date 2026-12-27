@@ -1,4 +1,27 @@
 <!doctype html>
-<meta charset="utf-8">
-<title>Prim</title>
-<p>The server works. The app page comes next.</p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Prim step by step</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Prim step by step</h1>
+  <p>
+    <button id="back">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <span id="message" aria-live="polite"></span>
+  </p>
+  <main>
+    <section>
+      <svg id="graph" viewBox="0 0 440 440" width="440" height="440"></svg>
+      <p>Solid blue: in the tree. Dashed orange: candidate edge.</p>
+      <p><b>Keys of outside vertices:</b> <span id="keys"></span></p>
+      <p><b>Candidate edges:</b> <span id="candidates"></span></p>
+      <p><b>Priority queue (key, vertex):</b> <span id="queue"></span></p>
+    </section>
+    <pre id="code"></pre>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

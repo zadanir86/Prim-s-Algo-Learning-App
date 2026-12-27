@@ -1,0 +1,14 @@
+body { font-family: system-ui, sans-serif; margin: 1rem 2rem; }
+main { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
+section { max-width: 440px; }
+button { font-size: 1rem; padding: 0.4rem 1rem; }
+line { stroke: #999; stroke-width: 2; }
+line.tree { stroke: #0072b2; stroke-width: 6; }
+line.candidate { stroke: #e69f00; stroke-width: 4; stroke-dasharray: 8 5; }
+circle { fill: white; stroke: #333; stroke-width: 2; }
+circle.tree { fill: #0072b2; }
+text { text-anchor: middle; dominant-baseline: central; font-size: 15px; }
+text.tree { fill: white; }
+text.weight { paint-order: stroke; stroke: white; stroke-width: 5px; }
+pre { flex: 1 1 420px; min-width: 0; margin: 0; font-size: 13px; line-height: 1.45; background: #f6f6f6; padding: 1rem; overflow: auto; }
+pre div.active { background: #ffe08a; font-weight: bold; }

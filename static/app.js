@@ -1,0 +1,97 @@
+// The page only displays steps. All results come from prim() in Python.
+
+// The campus graph (T1): [u, v, weight]
+const N = 7;
+const EDGES = [[0,1,4],[0,2,3],[1,2,5],[1,3,6],[2,4,7],[3,4,2],
+               [3,5,9],[4,5,8],[4,6,10],[5,6,1],[1,4,11]];
+
+let data = null;   // answer from the server
+let current = 0;   // index of the step on screen
+
+const byId = (id) => document.getElementById(id);
+
+// Place the vertices evenly on a circle.
+function position(v) {
+  const angle = 2 * Math.PI * v / N - Math.PI / 2;
+  return [220 + 180 * Math.cos(angle), 220 + 180 * Math.sin(angle)];
+}
+
+// Is edge a-b in the list (in either direction)?
+function contains(list, a, b) {
+  return list.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+}
+
+function drawGraph(step) {
+  let lines = "", weights = "", vertices = "";
+  for (const [u, v, w] of EDGES) {
+    const [x1, y1] = position(u), [x2, y2] = position(v);
+    let kind = "";
+    if (contains(step.tree, u, v)) kind = "tree";
+    else if (contains(step.candidates, u, v)) kind = "candidate";
+    lines += `<line class="${kind}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    // Put the weight a bit off the middle so labels overlap less.
+    weights += `<text class="weight" x="${x1 + 0.4 * (x2 - x1)}" y="${y1 + 0.4 * (y2 - y1)}">${w}</text>`;
+  }
+  for (let v = 0; v < N; v++) {
+    const [x, y] = position(v);
+    const kind = step.in_tree[v] ? "tree" : "";
+    vertices += `<circle class="${kind}" cx="${x}" cy="${y}" r="18"/>` +
+                `<text class="${kind}" x="${x}" y="${y}">${v}</text>`;
+  }
+  byId("graph").innerHTML = lines + weights + vertices;
+}
+
+function describe(step) {
+  if (step.step === "start") return `Start at vertex ${step.u}: its key is 0.`;
+  if (step.step === "add") return `Vertex ${step.u} has the smallest key, so it joins the tree.`;
+  if (step.step === "stale") return `Vertex ${step.u} is already in the tree. Skip this old entry.`;
+  return `Found a cheaper edge ${step.u}-${step.v}: update the key of ${step.v}.`;
+}
+
+function show() {
+  const step = data.steps[current];
+  drawGraph(step);
+  byId("message").textContent =
+    `Step ${current + 1} of ${data.steps.length}. ${describe(step)}`;
+
+  byId("keys").textContent = step.key
+    .map((k, v) => step.in_tree[v] ? null : `${v}: ${k === null ? "∞" : k}`)
+    .filter((text) => text !== null).join(", ") || "none";
+  byId("candidates").textContent =
+    step.candidates.map(([a, b, w]) => `${a}-${b} (${w})`).join(", ") || "none";
+  byId("queue").textContent =
+    step.queue.map(([k, v]) => `(${k}, ${v})`).join(" ") || "empty";
+
+  const active = data.lines[step.step];
+  byId("code").replaceChildren(...data.code.map((line, i) => {
+    const row = document.createElement("div");
+    row.textContent = line || " ";
+    if (active.includes(i)) row.className = "active";
+    return row;
+  }));
+
+  byId("back").disabled = current === 0;
+  byId("next").disabled = current === data.steps.length - 1;
+}
+
+function move(change) {
+  current = Math.min(Math.max(current + change, 0), data.steps.length - 1);
+  show();
+}
+
+async function load() {
+  const response = await fetch("/api/run", {
+    method: "POST",
+    body: JSON.stringify({ n: N, edges: EDGES, start: 0 }),
+  });
+  data = await response.json();
+  show();
+  byId("back").onclick = () => move(-1);
+  byId("next").onclick = () => move(1);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") move(-1);
+    if (event.key === "ArrowRight") move(1);
+  });
+}
+
+load();
