@@ -60,10 +60,10 @@ def main():
     n, adj = read_graph(sys.argv[1])
     edges = prim(n, adj)
 
-    total = sum(w for _, _, w in edges)
+    total_weight = sum(w for _, _, w in edges)
     # A spanning tree has n - 1 edges; a forest with several trees has fewer.
     connected = "yes" if len(edges) == n - 1 else "no"
-    print(f"weight {total} edges {len(edges)} connected {connected}")
+    print(f"weight {total_weight} edges {len(edges)} connected {connected}")
 
 
 if __name__ == "__main__":
