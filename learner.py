@@ -1,0 +1,65 @@
+"""Learner-driven mode. All states come from prim() in prim.py."""
+from prim import prim
+
+
+def state_for(n, adj, picks):
+    """Return prim()'s state after the learner has added the vertices in picks.
+
+    With equal keys, prim() takes the smallest vertex number. So we renumber
+    the graph to give the picked vertices the smallest numbers, run prim(),
+    and translate the numbers back. This way every valid tie choice works.
+    """
+    old = picks + [v for v in range(n) if v not in picks]    # new -> old
+    new = {v: i for i, v in enumerate(old)}                  # old -> new
+    renumbered = [[(new[v], w) for v, w in adj[u]] for u in old]
+
+    steps = []
+    prim(n, renumbered, first=0, steps=steps)
+    adds = [i for i, s in enumerate(steps) if s["step"] == "add"]
+    s = steps[adds[len(picks)] - 1] if len(picks) < n else steps[-1]
+
+    return {
+        "in_tree": [s["in_tree"][new[v]] for v in range(n)],
+        "key": [s["key"][new[v]] for v in range(n)],
+        "queue": sorted((k, old[v]) for k, v in s["queue"]),
+        "tree": [(old[a], old[b], w) for a, b, w in s["tree"]],
+        "candidates": [(old[a], old[b], w) for a, b, w in s["candidates"]],
+    }
+
+
+def explain_wrong(state, adj, last, v):
+    """Say why v is not a correct next vertex."""
+    if state["in_tree"][v]:
+        return (f"Vertex {v} is already in the tree. Another edge to it "
+                "would make a cycle.")
+    if state["key"][v] is None:
+        return f"No edge connects vertex {v} to the tree yet: its key is ∞."
+    text = (f"Vertex {v} can join with cost {state['key'][v]}, but a cheaper "
+            "edge leaves the tree. Compare all the dashed edges.")
+    from_last = [(w, b) for b, w in adj[last] if not state["in_tree"][b]]
+    if from_last and min(from_last)[1] == v:
+        text += (f" It is the nearest neighbour of {last}, the last vertex, "
+                 "but Prim looks at edges from the whole tree.")
+    return text
+
+
+def pick(n, adj, picks, choice):
+    """Check the choice (None = just show the state) and return the result."""
+    state = state_for(n, adj, picks)
+    correct, message = None, "Which vertex joins the tree next?"
+    if choice is not None:
+        keys = [k for k, done in zip(state["key"], state["in_tree"])
+                if not done and k is not None]
+        correct = not state["in_tree"][choice] and state["key"][choice] == min(keys, default=None)
+        if correct:
+            message = (f"Correct! Vertex {choice} joins with cost "
+                       f"{state['key'][choice]}, the cheapest way into the tree.")
+            picks = picks + [choice]
+            state = state_for(n, adj, picks)
+        else:
+            message = explain_wrong(state, adj, picks[-1], choice)
+    done = len(picks) == n
+    if done:
+        message += f" Done! Total cost: {sum(w for _, _, w in state['tree'])}."
+    return {"state": state, "picks": picks, "correct": correct,
+            "message": message, "done": done}

@@ -7,6 +7,8 @@ const EDGES = [[0,1,4],[0,2,3],[1,2,5],[1,3,6],[2,4,7],[3,4,2],
 
 let data = null;   // answer from the server
 let current = 0;   // index of the step on screen
+let choosing = false;   // true in the "You choose" mode
+let turn = null;        // the server's last answer in that mode
 
 const byId = (id) => document.getElementById(id);
 
@@ -35,8 +37,8 @@ function drawGraph(step) {
   for (let v = 0; v < N; v++) {
     const [x, y] = position(v);
     const kind = step.in_tree[v] ? "tree" : "";
-    vertices += `<circle class="${kind}" cx="${x}" cy="${y}" r="18"/>` +
-                `<text class="${kind}" x="${x}" y="${y}">${v}</text>`;
+    vertices += `<g data-v="${v}"><circle class="${kind}" cx="${x}" cy="${y}" r="18"/>` +
+                `<text class="${kind}" x="${x}" y="${y}">${v}</text></g>`;
   }
   byId("graph").innerHTML = lines + weights + vertices;
 }
@@ -63,12 +65,10 @@ function fillList(id, items, oldItems, separator, emptyText) {
   if (items.length === 0) element.textContent = emptyText;
 }
 
-function show() {
-  const step = data.steps[current];
+// Draw one state. "before" is the previous one (for the dark red entries),
+// "active" is the list of code lines to highlight.
+function render(step, before, active) {
   drawGraph(step);
-  byId("message").textContent =
-    `Step ${current + 1} of ${data.steps.length}. ${describe(step)}`;
-
   // The text of the three lists for one step.
   const keys = (s) => s.key
     .map((k, v) => s.in_tree[v] ? null : `${v}: ${k === null ? "∞" : k}`)
@@ -76,16 +76,10 @@ function show() {
   const candidates = (s) => s.candidates.map(([a, b, w]) => `${a}-${b} (${w})`);
   const queue = (s) => s.queue.map(([k, v]) => `(${k}, ${v})`);
 
-  // Before the first step: every key is ∞ and both other lists are empty.
-  const before = current > 0 ? data.steps[current - 1] : {
-    in_tree: Array(N).fill(false), key: Array(N).fill(null),
-    candidates: [], queue: [],
-  };
   fillList("keys", keys(step), keys(before), ", ", "none");
   fillList("candidates", candidates(step), candidates(before), ", ", "none");
   fillList("queue", queue(step), queue(before), " ", "empty");
 
-  const active = data.lines[step.step];
   byId("code").replaceChildren(...data.code.map((line, i) => {
     const row = document.createElement("div");
     row.textContent = line || " ";
@@ -93,11 +87,47 @@ function show() {
     return row;
   }));
 
+}
+
+// Show the current step of the "Watch Prim" mode.
+function show() {
+  const step = data.steps[current];
+  // Before the first step: every key is ∞ and both other lists are empty.
+  const before = current > 0 ? data.steps[current - 1] : {
+    in_tree: Array(N).fill(false), key: Array(N).fill(null),
+    candidates: [], queue: [],
+  };
+  render(step, before, data.lines[step.step]);
+  byId("message").textContent =
+    `Step ${current + 1} of ${data.steps.length}. ${describe(step)}`;
   byId("back").disabled = current === 0;
   byId("next").disabled = current === data.steps.length - 1;
 }
 
+// Send a choice to Python (null = start over) and show the answer.
+async function choose(v) {
+  if (v !== null && turn.done) return;
+  const response = await fetch("/api/pick", {
+    method: "POST",
+    body: JSON.stringify({ n: N, edges: EDGES, start: 0,
+                           picks: v === null ? [] : turn.picks, choice: v }),
+  });
+  const before = v === null ? null : turn.state;
+  turn = await response.json();
+  render(turn.state, before || turn.state, turn.correct ? data.lines.add : []);
+  byId("message").textContent = turn.message;
+}
+
+function setMode(learner) {
+  choosing = learner;
+  byId("picks").hidden = !learner;
+  byId("steps").hidden = learner;
+  if (learner) choose(null);
+  else show();
+}
+
 function move(change) {
+  if (choosing) return;
   current = Math.min(Math.max(current + change, 0), data.steps.length - 1);
   show();
 }
@@ -108,6 +138,20 @@ async function load() {
     body: JSON.stringify({ n: N, edges: EDGES, start: 0 }),
   });
   data = await response.json();
+  // One button per vertex, so the keyboard works too.
+  byId("picks").append("Add vertex: ");
+  for (let v = 0; v < N; v++) {
+    const button = document.createElement("button");
+    button.textContent = v;
+    button.onclick = () => choose(v);
+    byId("picks").append(button);
+  }
+  byId("graph").onclick = (event) => {
+    const vertex = event.target.closest("[data-v]");
+    if (choosing && vertex) choose(Number(vertex.dataset.v));
+  };
+  byId("watch").onclick = () => setMode(false);
+  byId("choose").onclick = () => setMode(true);
   show();
   byId("back").onclick = () => move(-1);
   byId("next").onclick = () => move(1);
