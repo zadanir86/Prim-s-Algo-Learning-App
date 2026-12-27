@@ -48,19 +48,42 @@ function describe(step) {
   return `Found a cheaper edge ${step.u}-${step.v}: update the key of ${step.v}.`;
 }
 
+// Write the items into an element. Items that were not there
+// in the previous step get the class "changed" (dark red).
+function fillList(id, items, oldItems, separator, emptyText) {
+  const element = byId(id);
+  element.replaceChildren();
+  items.forEach((item, i) => {
+    const span = document.createElement("span");
+    span.textContent = item;
+    if (!oldItems.includes(item)) span.className = "changed";
+    if (i > 0) element.append(separator);
+    element.append(span);
+  });
+  if (items.length === 0) element.textContent = emptyText;
+}
+
 function show() {
   const step = data.steps[current];
   drawGraph(step);
   byId("message").textContent =
     `Step ${current + 1} of ${data.steps.length}. ${describe(step)}`;
 
-  byId("keys").textContent = step.key
-    .map((k, v) => step.in_tree[v] ? null : `${v}: ${k === null ? "∞" : k}`)
-    .filter((text) => text !== null).join(", ") || "none";
-  byId("candidates").textContent =
-    step.candidates.map(([a, b, w]) => `${a}-${b} (${w})`).join(", ") || "none";
-  byId("queue").textContent =
-    step.queue.map(([k, v]) => `(${k}, ${v})`).join(" ") || "empty";
+  // The text of the three lists for one step.
+  const keys = (s) => s.key
+    .map((k, v) => s.in_tree[v] ? null : `${v}: ${k === null ? "∞" : k}`)
+    .filter((text) => text !== null);
+  const candidates = (s) => s.candidates.map(([a, b, w]) => `${a}-${b} (${w})`);
+  const queue = (s) => s.queue.map(([k, v]) => `(${k}, ${v})`);
+
+  // Before the first step: every key is ∞ and both other lists are empty.
+  const before = current > 0 ? data.steps[current - 1] : {
+    in_tree: Array(N).fill(false), key: Array(N).fill(null),
+    candidates: [], queue: [],
+  };
+  fillList("keys", keys(step), keys(before), ", ", "none");
+  fillList("candidates", candidates(step), candidates(before), ", ", "none");
+  fillList("queue", queue(step), queue(before), " ", "empty");
 
   const active = data.lines[step.step];
   byId("code").replaceChildren(...data.code.map((line, i) => {

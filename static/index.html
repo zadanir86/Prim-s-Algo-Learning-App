@@ -7,11 +7,7 @@
 </head>
 <body>
   <h1>Prim step by step</h1>
-  <p>
-    <button id="back">◀ Back</button>
-    <button id="next">Next ▶</button>
-    <span id="message" aria-live="polite"></span>
-  </p>
+  <p id="message" aria-live="polite"></p>
   <main>
     <section>
       <svg id="graph" viewBox="0 0 440 440" width="440" height="440"></svg>
@@ -19,9 +15,14 @@
       <p><b>Keys of outside vertices:</b> <span id="keys"></span></p>
       <p><b>Candidate edges:</b> <span id="candidates"></span></p>
       <p><b>Priority queue (key, vertex):</b> <span id="queue"></span></p>
+      <p>
+        <button id="back">◀ Back</button>
+        <button id="next">Next ▶</button>
+      </p>
     </section>
     <pre id="code"></pre>
   </main>
   <script src="app.js"></script>
 </body>
 </html>
+ 

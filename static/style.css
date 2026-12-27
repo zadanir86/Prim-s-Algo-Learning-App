@@ -12,3 +12,4 @@ text.tree { fill: white; }
 text.weight { paint-order: stroke; stroke: white; stroke-width: 5px; }
 pre { flex: 1 1 420px; min-width: 0; margin: 0; font-size: 13px; line-height: 1.45; background: #f6f6f6; padding: 1rem; overflow: auto; }
 pre div.active { background: #ffe08a; font-weight: bold; }
+.changed { color: #8b0000; font-weight: bold; }
