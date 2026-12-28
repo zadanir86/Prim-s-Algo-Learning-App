@@ -1,41 +1,74 @@
 // Stages 1-3. Check this teaching text against your lecture notes.
 const byId = (id) => document.getElementById(id);
 
+const SQUARE = {
+  view: "0 0 300 200",
+  points: [[50,40],[250,40],[250,160],[50,160]],
+  edges: [[0,1,4],[1,2,2],[2,3,5],[3,0,1],[0,2,3]],
+};
+// An example picture: text above it, and which edges to colour.
+const picture = (caption, marked = []) => ({ ...SQUARE, caption, marked });
+
 const STAGES = [
   {
     title: "Stage 1: Graphs",
     text: `<p>Think of towns and the roads between them. We draw each town as a point,
       called a <b>vertex</b> (plural: vertices), and each road as a line joining two
-      points, called an <b>edge</b>. All the vertices and edges together are a <b>graph</b>.</p>
+      points, called an <b>edge</b>. All the vertices and edges together are a <b>graph</b>.
+      For the graph below, the vertices are A, B, C and D; and the edges are the lines
+      between them.</p>
       <p>Only the connections matter, not where the points are drawn.</p>`,
-    points: [[60,150],[180,50],[260,230],[380,120]],
-    names: ["A","B","C","D"],
-    edges: [[0,1],[0,2],[1,2],[1,3],[2,3]],
+    examples: [{
+      view: "0 0 440 300",
+      points: [[60,150],[180,50],[260,230],[380,120]],
+      names: ["A","B","C","D"],
+      edges: [[0,1],[0,2],[1,2],[1,3],[2,3]],
+    }],
+    points: [[60,60],[60,240],[220,150],[380,60],[380,240]],
+    names: ["P","Q","R","S","T"],
+    edges: [[0,1],[0,2],[1,2],[2,3],[2,4],[3,4]],
     question: "How many vertices and edges does this graph have?",
     choices: [
-      ["5 vertices, 4 edges", "The other way round: the circles are the vertices, the lines are the edges."],
-      ["4 vertices, 5 edges", ""],
-      ["4 vertices, 4 edges", "Count the lines again, including the one between B and C."],
+      ["6 vertices, 5 edges", "The other way round: the circles are the vertices, the lines are the edges."],
+      ["5 vertices, 6 edges", ""],
+      ["5 vertices, 5 edges", "Count the lines again, one by one."],
     ],
     correct: 1,
   },
   {
     title: "Stage 2: Weights and spanning trees",
-    text: `<p>Building a road costs money. The number on an edge is its <b>weight</b> (cost).</p>
-      <p>A <b>cycle</b> is a round trip that returns to its start without using an edge twice.
-      A <b>spanning tree</b> is a choice of edges that connects <b>all</b> vertices and has
-      <b>no cycle</b>. With n vertices it always has exactly n − 1 edges.</p>`,
+    text: `<p>Let's add one new idea at a time.</p>`,
+    examples: [
+      picture(`<b>1. Weights.</b> Building a road costs money. We write the cost next
+        to the edge and call it the <b>weight</b>. Here, the edge between 0 and 1
+        has weight 4.`),
+      picture(`<b>2. Cycles.</b> Follow the blue edges: from 0 to 1, then to 2, then
+        back to 0. A round trip like this, which never uses an edge twice, is called
+        a <b>cycle</b>. One of its roads is not needed: without it, you can still
+        reach all three towns.`, [0,1,4]),
+      picture(`<b>3. Spanning trees.</b> Now the blue edges connect <b>all</b> the
+        vertices, and there is <b>no cycle</b>. Such a choice of edges is called a
+        <b>spanning tree</b>. There are 4 vertices and 3 blue edges. With n vertices,
+        a spanning tree always has n − 1 edges.`, [0,1,2]),
+    ],
     points: [[50,150],[160,50],[180,240],[320,70],[380,220]],
     edges: [[0,1,2],[0,2,6],[1,2,3],[1,3,8],[2,3,5],[2,4,7],[3,4,9]],
     question: "Build any spanning tree: click edges (or their buttons), then press Check.",
   },
   {
     title: "Stage 3: The cheapest spanning tree",
-    text: `<p>A graph usually has many spanning trees. The one with the smallest total weight
-      is a <b>minimum spanning tree</b> (MST). Imagine connecting 7 buildings with cable
-      while paying as little as possible.</p>
-      <p>Trying every possibility soon becomes hopeless: if every pair of 7 buildings could
-      be joined, there would be 16,807 different spanning trees.</p>`,
+    text: `<p>A graph usually has more than one spanning tree. Compare these two
+      trees of the same graph.</p>`,
+    examples: [
+      picture(`<b>Tree 1.</b> Add the weights of the blue edges: 4 + 2 + 5 = 11.
+        This is the total cost of the tree.`, [0,1,2]),
+      picture(`<b>Tree 2.</b> It also connects all the vertices, but costs only
+        1 + 3 + 2 = 6.`, [3,4,1]),
+      { caption: `The spanning tree with the <b>smallest total cost</b> is called a
+        <b>minimum spanning tree</b> (MST). Finding it by trying every tree soon
+        becomes hopeless: if every pair of 7 towns could be joined by a road, there
+        would be 16,807 different spanning trees.` },
+    ],
     points: [[40,150],[140,50],[140,250],[270,50],[260,230],[390,90],[390,240]],
     edges: [[0,1,4],[0,2,3],[1,2,5],[1,3,6],[2,4,7],[3,4,2],
             [3,5,9],[4,5,8],[4,6,10],[5,6,1],[1,4,11]],
@@ -71,12 +104,12 @@ async function minimumCost(n, edges) {
   return data.steps.at(-1).tree.reduce((sum, edge) => sum + edge[2], 0);
 }
 
-function draw() {
-  const s = STAGES[stage];
+// Draw the graph s into the svg element with this id.
+function draw(s = STAGES[stage], svg = byId("graph"), marked = picked) {
   let lines = "", labels = "", circles = "";
   s.edges.forEach(([u, v, w], i) => {
     const [x1, y1] = s.points[u], [x2, y2] = s.points[v];
-    lines += `<line data-e="${i}" class="${picked.has(i) ? "tree" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    lines += `<line data-e="${i}" class="${marked.has(i) ? "tree" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     if (w !== undefined) {
       labels += `<text class="weight" x="${x1 + 0.4 * (x2 - x1)}" y="${y1 + 0.4 * (y2 - y1)}">${w}</text>`;
     }
@@ -84,7 +117,7 @@ function draw() {
   s.points.forEach(([x, y], v) => {
     circles += `<circle cx="${x}" cy="${y}" r="17"/><text x="${x}" y="${y}">${s.names ? s.names[v] : v}</text>`;
   });
-  byId("graph").innerHTML = lines + labels + circles;
+  svg.innerHTML = lines + labels + circles;
 }
 
 function button(label, action) {
@@ -161,6 +194,19 @@ function showStage() {
       b.setAttribute("aria-pressed", "false");
     });
     button("Check", check);
+  }
+  for (const example of s.examples) {
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = example.caption || "";
+    byId("text").append(paragraph);
+    if (!example.points) continue;              // text only
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const [, , width, height] = example.view.split(" ");
+    svg.setAttribute("viewBox", example.view);
+    svg.setAttribute("width", width);
+    svg.setAttribute("height", height);
+    draw(example, svg, new Set(example.marked));
+    byId("text").append(svg);
   }
   draw();
   updateNav();

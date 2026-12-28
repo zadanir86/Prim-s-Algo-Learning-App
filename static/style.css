@@ -18,3 +18,6 @@ g[data-v] { cursor: pointer; }
 line[data-e] { cursor: pointer; }
 button[aria-pressed="true"] { background: #0072b2; color: white; }
 #text { max-width: 40rem; }
+a.button { display: inline-block; font-size: 1rem; padding: 0.4rem 1rem; color: black;
+           background: #efefef; border: 1px solid #777; border-radius: 4px; text-decoration: none; }
+a.button:hover { background: #e2e2e2; }
