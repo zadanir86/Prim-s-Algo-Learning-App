@@ -15,3 +15,6 @@ pre div.active { background: #ffe08a; font-weight: bold; }
 .changed { color: #8b0000; font-weight: bold; }
 [hidden] { display: none; }
 g[data-v] { cursor: pointer; }
+line[data-e] { cursor: pointer; }
+button[aria-pressed="true"] { background: #0072b2; color: white; }
+#text { max-width: 40rem; }
