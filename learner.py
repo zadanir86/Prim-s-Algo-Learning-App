@@ -27,37 +27,41 @@ def state_for(n, adj, picks):
     }
 
 
-def explain_wrong(state, adj, last, v):
-    """Say why v is not a correct next vertex."""
-    if state["in_tree"][v]:
-        return (f"Vertex {v} is already in the tree. Another edge to it "
+def explain_wrong(state, adj, last, u, v, w):
+    """Say why the edge u-v (cost w) is not the next edge."""
+    if state["in_tree"][u] and state["in_tree"][v]:
+        return (f"Both ends of {u}-{v} are already in the tree, so this edge "
                 "would make a cycle.")
-    if state["key"][v] is None:
-        return f"No edge connects vertex {v} to the tree yet: its key is ∞."
-    text = (f"Vertex {v} can join with cost {state['key'][v]}, but a cheaper "
-            "edge leaves the tree. Compare all the dashed edges.")
-    from_last = [(w, b) for b, w in adj[last] if not state["in_tree"][b]]
-    if from_last and min(from_last)[1] == v:
-        text += (f" It is the nearest neighbour of {last}, the last vertex, "
-                 "but Prim looks at edges from the whole tree.")
+    if not state["in_tree"][u] and not state["in_tree"][v]:
+        return f"Edge {u}-{v} does not touch the tree yet, so it is not a candidate."
+    text = (f"Edge {u}-{v} is a candidate with cost {w}, but a cheaper candidate "
+            "exists. Compare all the dashed edges.")
+    from_last = [(c, b) for b, c in adj[last] if not state["in_tree"][b]]
+    if from_last and last in (u, v) and min(from_last)[0] == w:
+        text += (f" It is the cheapest edge from {last}, the last vertex, but "
+                 "Prim looks from the whole tree.")
     return text
 
 
 def pick(n, adj, picks, choice):
-    """Check the choice (None = just show the state) and return the result."""
+    """Check the chosen edge [u, v] (None = show the state). Practice graphs
+    have different weights, so exactly one edge is correct."""
     state = state_for(n, adj, picks)
-    correct, message = None, "Which vertex joins the tree next?"
+    correct, message = None, "Which edge does Prim add next?"
     if choice is not None:
+        u, v = choice
+        w = min(c for b, c in adj[u] if b == v)
+        outside = v if state["in_tree"][u] else u
         keys = [k for k, done in zip(state["key"], state["in_tree"])
                 if not done and k is not None]
-        correct = not state["in_tree"][choice] and state["key"][choice] == min(keys, default=None)
+        correct = state["in_tree"][u] != state["in_tree"][v] and w == min(keys)
         if correct:
-            message = (f"Correct! Vertex {choice} joins with cost "
-                       f"{state['key'][choice]}, the cheapest way into the tree.")
-            picks = picks + [choice]
+            message = (f"Correct! {u}-{v} (cost {w}) is the cheapest candidate, "
+                       f"so vertex {outside} joins the tree.")
+            picks = picks + [outside]
             state = state_for(n, adj, picks)
         else:
-            message = explain_wrong(state, adj, picks[-1], choice)
+            message = explain_wrong(state, adj, picks[-1], u, v, w)
     done = len(picks) == n
     if done:
         message += f" Done! Total cost: {sum(w for _, _, w in state['tree'])}."

@@ -70,11 +70,14 @@ def run_pick(data):
     """Check one choice in the learner-driven mode."""
     n, adj, start = read_request(data)
     picks, choice = data.get("picks") or [start], data.get("choice")
-    numbers = picks + ([] if choice is None else [choice])
+    numbers = picks + ([] if choice is None else list(choice))
     if not all(type(v) is int and 0 <= v < n for v in numbers):
         raise ValueError("unknown vertex")
     if picks[0] != start or len(set(picks)) != len(picks):
         raise ValueError("invalid list of picks")
+    if choice is not None and (len(choice) != 2 or
+                               choice[1] not in [b for b, _ in adj[choice[0]]]):
+        raise ValueError("no such edge")
     return pick(n, adj, picks, choice)
 
 

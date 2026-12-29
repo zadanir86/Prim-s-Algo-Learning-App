@@ -7,7 +7,18 @@
 </head>
 <body>
   <p><a class="button" href="learn.html">◀ Back to the lessons (start again from stage 1)</a></p>
-  <h1>Prim step by step</h1>
+  <h1>Stage 5: Prim step by step</h1>
+  <details>
+    <summary>Show / hide the rules and words</summary>
+    <ol><li>Start the tree with one vertex.</li><li>Look at all candidate edges.</li>
+    <li>Add the cheapest one and its new vertex.</li><li>Repeat until all vertices are in.</li></ol>
+    <p><b>Candidate edge:</b> one end in the tree, the other outside.<br>
+    <b>Key</b> of an outside vertex: cost of the cheapest candidate edge to it (∞: none yet).<br>
+    <b>Priority queue:</b> a list of (key, vertex) pairs; the smallest comes out first.<br>
+    <b>Stale pair:</b> an old pair whose vertex is already in the tree. It is skipped.</p>
+  </details>
+  <p><b>First</b> press Watch Prim and read each step. <b>Then</b> press You choose: on a
+  <i>new</i> graph, click the edge Prim would add. Finish one graph to unlock stage 6.</p>
   <p>
     <button id="watch">Watch Prim</button>
     <button id="choose">You choose</button>
@@ -20,7 +31,12 @@
       <p><b>Keys of outside vertices:</b> <span id="keys"></span></p>
       <p><b>Candidate edges:</b> <span id="candidates"></span></p>
       <p><b>Priority queue (key, vertex):</b> <span id="queue"></span></p>
-      <p id="picks" hidden></p>
+      <div id="practice" hidden>
+        <p><label>Practice graph <select id="which"></select></label>
+        <button id="another" hidden>See another example</button></p>
+        <p>Choose an edge (click the line or its button):</p>
+        <p id="picks"></p>
+      </div>
       <p id="steps">
         <button id="back">◀ Back</button>
         <button id="next">Next ▶</button>
@@ -28,6 +44,7 @@
     </section>
     <pre id="code"></pre>
   </main>
+  <p><button id="stage6" disabled onclick="location.href='learn.html?stage=6'">Next stage ▶</button></p>
   <script src="app.js"></script>
 </body>
 </html>

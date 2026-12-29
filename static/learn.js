@@ -1,4 +1,4 @@
-// Stages 1-3. Check this teaching text against your lecture notes.
+// Stages 1-4 and 6 (stage 5 is index.html). Check this teaching text against your lecture notes.
 const byId = (id) => document.getElementById(id);
 
 const SQUARE = {
@@ -8,6 +8,11 @@ const SQUARE = {
 };
 // An example picture: text above it, and which edges to colour.
 const picture = (caption, marked = []) => ({ ...SQUARE, caption, marked });
+
+const triangle = (caption, marked) => ({
+  view: "0 0 300 200", points: [[60,40],[240,40],[150,170]],
+  edges: [[0,1,1],[1,2,5],[0,2,2]], caption, marked,
+});
 
 const STAGES = [
   {
@@ -53,7 +58,7 @@ const STAGES = [
     ],
     points: [[50,150],[160,50],[180,240],[320,70],[380,220]],
     edges: [[0,1,2],[0,2,6],[1,2,3],[1,3,8],[2,3,5],[2,4,7],[3,4,9]],
-    question: "Build any spanning tree: click edges (or their buttons), then press Check.",
+    question: "Build any spanning tree: click edges (or their buttons) to select them. Click a selected edge again to unselect it. Then press Check.",
   },
   {
     title: "Stage 3: The cheapest spanning tree",
@@ -72,12 +77,84 @@ const STAGES = [
     points: [[40,150],[140,50],[140,250],[270,50],[260,230],[390,90],[390,240]],
     edges: [[0,1,4],[0,2,3],[1,2,5],[1,3,6],[2,4,7],[3,4,2],
             [3,5,9],[4,5,8],[4,6,10],[5,6,1],[1,4,11]],
-    question: "Find the cheapest spanning tree by hand, then press Check.",
+    question: "Find the cheapest spanning tree by hand. Click an edge to select it, click it again to unselect it. Then press Check.",
+  },
+  {
+    title: "Stage 4: Prim's idea",
+    text: `<p>Instead of guessing, <b>Prim's algorithm</b> grows one tree, one edge at a time.</p>
+      <p>1. Pick any vertex to start. It is your tree for now.<br>
+      2. Look at all edges that <b>leave the tree</b>: one end inside, the other outside.<br>
+      3. Add the cheapest of them, together with its new vertex.<br>
+      4. Repeat until every vertex is in the tree.</p>`,
+    examples: [
+      { caption: `<b>Words we will use.</b><br>
+        <b>Candidate edge:</b> an edge with one end in the tree and the other outside.<br>
+        <b>Key</b> of an outside vertex: the cost of the cheapest candidate edge to it
+        (∞ means there is none yet).<br>
+        <b>Priority queue:</b> a list of (key, vertex) pairs; the smallest comes out first.` },
+      { caption: `<b>Try wrong rule 1:</b> "go to the cheapest neighbour of the vertex you
+        added <i>last</i>". Start at 0 and follow this rule.`,
+        rule: "last", costs: [1,6,2,5,3,8] },
+      { caption: `<b>Try wrong rule 2:</b> "only use edges from the <i>start</i> vertex".
+        Start at 0 and follow this rule.`, rule: "start", costs: [5,1,6,2,7,8] },
+      { caption: `<b>Why is the cheapest leaving edge safe?</b> The tree must get connected
+        to the outside somehow. Suppose a spanning tree does <i>not</i> use the cheapest
+        leaving edge. Add that edge: a cycle appears. The cycle goes out of our tree and
+        must come back through another leaving edge, which costs at least as much. Remove
+        that other edge. Everything is still connected, and the total is not higher.
+        So choosing the cheapest leaving edge never hurts.` },
+    ],
+    points: [[60,60],[260,60],[260,240],[60,240]],
+    edges: [[0,1,2],[0,2,4],[1,3,7],[0,3,6],[2,3,1],[1,2,5]],
+    marked: [0],
+    question: "The blue tree has vertices 0 and 1 (1 was added last). Which edge does Prim add next?",
+    choices: [
+      ["2-3 (cost 1)", "It is cheap, but neither end is in the tree yet."],
+      ["1-2 (cost 5)", "That is the wrong rule: it only looks from the last vertex."],
+      ["0-2 (cost 4)", ""],
+    ],
+    correct: 2,
+  },
+  {
+    title: "Stage 6: From idea to program",
+    text: `<p>You have run Prim yourself. How does a computer find the cheapest leaving edge
+      without checking every edge each time?</p>`,
+    examples: [
+      { caption: `<b>A tiny example first.</b> Three vertices: 0-1 costs 5, 0-2 costs 2,
+        2-1 costs 1. Read the queue line by line.<br><br>
+        1. Start: queue = (0,0).<br>
+        2. Take (0,0): <b>add 0</b>. Its neighbours get pairs: queue = (2,2), (5,1).<br>
+        3. Take (2,2), the smallest: <b>add 2</b>. Vertex 1 can now be reached for 1,
+        cheaper than 5: queue = (1,1), (5,1).<br>
+        4. Take (1,1): <b>add 1</b>. Queue = (5,1).<br>
+        5. Take (5,1): vertex 1 is already in the tree, so <b>skip</b> it. Done, total 2 + 1 = 3.` },
+      { caption: `Now the same ideas in code. <code>key[v]</code> is the key of v,
+        <code>in_tree[v]</code> says whether v is in the tree, and <code>parent[v]</code>
+        remembers the other end of v's cheapest edge.` },
+      { caption: `<b>Start</b> (step 1 of the example): the start vertex gets key 0 and enters the queue.`, tag: "start" },
+      { caption: `<b>Add</b> (steps 2–4 of the example): <code>heappop</code> takes out the smallest pair.
+        We mark its vertex u as in the tree and save the edge from parent[u].`, tag: "add" },
+      { caption: `<b>Update</b> (steps 2–3 of the example): for each neighbour v of u that is outside, if the
+        edge cost w is smaller than v's key, remember it and push (w, v).`, tag: "update" },
+      { caption: `<b>Skip</b> (step 5 of the example): the old pair was never removed, so we check for it here.`, tag: "stale" },
+      { caption: `With this queue, the work grows roughly like (n + m) × log n for n vertices
+        and m edges, so even very large graphs are quick.` },
+    ],
+    points: [],
+    edges: [],
+    question: "The queue held (7, 4) and (2, 4). Vertex 4 joined with key 2. What happens when (7, 4) comes out?",
+    choices: [
+      ["Vertex 4 is added a second time", "Each vertex joins the tree only once."],
+      ["It is skipped, because vertex 4 is already in the tree", ""],
+      ["The key of vertex 4 changes to 7", "Keys only go down, and 4 is no longer outside."],
+    ],
+    correct: 1,
   },
 ];
 
-let stage = 0;
-const passed = [false, false, false];
+// index.html sends the learner to learn.html?stage=6
+let stage = location.search === "?stage=6" ? 4 : 0;
+const passed = STAGES.map(() => false);
 let picked = new Set();   // indexes of the chosen edges
 let tries = 0;            // spanning trees tried in stage 3
 
@@ -167,13 +244,12 @@ async function check() {
 function updateNav() {
   byId("prev").disabled = stage === 0;
   byId("forward").disabled = !passed[stage];
-  byId("forward").textContent =
-    stage === STAGES.length - 1 ? "Practise Prim ▶" : "Next stage ▶";
+  byId("forward").textContent = stage === 4 ? "Start again" : "Next stage ▶";
 }
 
 function showStage() {
   const s = STAGES[stage];
-  picked = new Set();
+  picked = new Set(s.marked);
   byId("title").textContent = s.title;
   byId("text").innerHTML = s.text;
   byId("question").textContent = s.question;
@@ -184,7 +260,9 @@ function showStage() {
     s.choices.forEach(([label, hint], i) => button(label, () => {
       const right = i === s.correct;
       if (right) passed[stage] = true;
-      byId("feedback").textContent = right ? "Correct!" : `Not yet. ${hint}`;
+      byId("feedback").textContent = right
+        ? "Correct!" + (stage === 4 ? " You have finished all six stages." : "")
+        : `Not yet. ${hint}`;
       updateNav();
     }));
   } else {
@@ -199,6 +277,8 @@ function showStage() {
     const paragraph = document.createElement("p");
     paragraph.innerHTML = example.caption || "";
     byId("text").append(paragraph);
+    if (example.tag) showCode(example.tag, paragraph);
+    if (example.rule) tryRule(example, paragraph);
     if (!example.points) continue;              // text only
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const [, , width, height] = example.view.split(" ");
@@ -208,17 +288,86 @@ function showStage() {
     draw(example, svg, new Set(example.marked));
     byId("text").append(svg);
   }
+  byId("graph").toggleAttribute("hidden", s.points.length === 0);
   draw();
   updateNav();
+}
+
+// Show the lines of the real prim() that belong to one kind of step.
+const source = fetch("/api/run", {
+  method: "POST", body: JSON.stringify({ n: 1, edges: [] }),
+}).then((response) => response.json());
+
+async function showCode(tag, after) {
+  const pre = document.createElement("pre");
+  after.after(pre);
+  const { code, lines } = await source;
+  // Drop the comments, and keep the indentation relative to the first level.
+  const rows = lines[tag].map((i) => code[i].split("#")[0].trimEnd());
+  const indent = Math.min(...rows.map((row) => row.search(/\S/)));
+  pre.textContent = rows.map((row) => row.slice(indent)).join("\n");
+}
+
+// Mini exercise: the learner follows a wrong rule and sees what it costs.
+function tryRule({ rule, costs }, after) {
+  const points = [[50,40],[250,40],[250,160],[50,160]];
+  const edges = [[0,1],[1,2],[0,2],[2,3],[0,3],[1,3]].map(([u, v], i) => [u, v, costs[i]]);
+  const box = document.createElement("div");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 300 200");
+  svg.setAttribute("width", 300);
+  svg.setAttribute("height", 200);
+  const message = document.createElement("p");
+  message.setAttribute("aria-live", "polite");
+  box.append(svg);
+  after.after(box);
+
+  let inTree = [0], chosen = new Set(), total = 0;
+  const redraw = () => draw({ points, edges }, svg, chosen);
+  const buttons = edges.map(([u, v, w], i) => {
+    const b = document.createElement("button");
+    b.textContent = `${u}-${v} (${w})`;
+    b.onclick = async () => {
+      const from = rule === "last" ? inTree.at(-1) : 0;
+      // the edges this wrong rule allows, cheapest first
+      const allowed = edges.filter(([a, c]) =>
+        (a === from && !inTree.includes(c)) || (c === from && !inTree.includes(a)))
+        .sort((x, y) => x[2] - y[2]);
+      if (inTree.length === 4) return;
+      if (allowed[0] !== edges[i]) {
+        message.textContent = `Not what this rule says: take the cheapest edge from vertex ${from} to a new vertex.`;
+        return;
+      }
+      chosen.add(i);
+      total += w;
+      inTree.push(inTree.includes(u) ? v : u);
+      message.textContent = `Added. Total so far: ${total}.`;
+      redraw();
+      if (inTree.length === 4) {
+        const best = await minimumCost(4, edges);
+        message.textContent = `This rule gives total ${total}, but Prim gives ${best}. So the rule is wrong.`;
+      }
+    };
+    return b;
+  });
+  const again = document.createElement("button");
+  again.textContent = "Restart";
+  again.onclick = () => { box.remove(); tryRule({ rule, costs }, after); };
+  box.append(...buttons, again, message);
+  redraw();
 }
 
 byId("graph").onclick = (event) => {
   const edge = event.target.dataset.e;
   if (edge !== undefined && !STAGES[stage].choices) toggle(Number(edge));
 };
-byId("prev").onclick = () => { stage--; showStage(); };
+byId("prev").onclick = () => {
+  if (stage === 4) location.href = "index.html";
+  else { stage--; showStage(); }
+};
 byId("forward").onclick = () => {
-  if (stage === STAGES.length - 1) location.href = "index.html";
+  if (stage === 3) location.href = "index.html";
+  else if (stage === 4) location.href = "learn.html";
   else { stage++; showStage(); }
 };
 showStage();
