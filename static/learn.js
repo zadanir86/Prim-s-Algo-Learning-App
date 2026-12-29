@@ -353,7 +353,10 @@ function tryRule({ rule, costs }, after) {
   const again = document.createElement("button");
   again.textContent = "Restart";
   again.onclick = () => { box.remove(); tryRule({ rule, costs }, after); };
-  box.append(...buttons, again, message);
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  grid.append(...buttons, again);
+  box.append(grid, message);
   redraw();
 }
 
