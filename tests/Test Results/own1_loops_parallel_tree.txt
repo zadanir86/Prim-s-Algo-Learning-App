@@ -1,0 +1,3 @@
+weight 5 edges 2 connected yes
+0 1 2
+1 2 3
